@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# A link with which somebody sets the password of a new account, or a new one for theirs.
+#   tools/invite NAME [user|admin]        an account
+#   tools/invite NAME reset               a new password for an account that is there
+# Run it on the computer of the service, as its user: it reads the service's token.
+set -euo pipefail
+[ $# -ge 1 ] || { sed -n '2,5p' "$0" | cut -c3-; exit 2; }
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/research-swarm/env"
+set_in() { [ -r "$CONF" ] && sed -n "s/^$1=//p" "$CONF" | tail -1 || true; }
+DATA="${DATA_DIR:-$(set_in DATA_DIR)}" HOST="${BIND:-$(set_in BIND)}" PORT="${PORT:-$(set_in PORT)}" PUB="${PUBLIC_URL:-$(set_in PUBLIC_URL)}"
+HERE="http://${HOST:-127.0.0.1}:${PORT:-8470}"
+[[ "$1" =~ ^[A-Za-z0-9._-]+$ && "${2:-user}" =~ ^(user|admin|reset)$ ]] || { echo "a name (letters, digits, dots, dashes), then user, admin or reset" >&2; exit 2; }
+if [ "${2:-user}" = reset ]; then WHERE=links; BODY="{\"name\":\"$1\"}"; else WHERE=users; BODY="{\"name\":\"$1\",\"role\":\"${2:-user}\"}"; fi
+# the token goes in by a file, not on the command line, where other users of the computer would see it
+R="$(curl -sS -K <(printf 'header = "Authorization: Bearer %s"\n' "$(cat "${DATA:-data}/token")") -d "$BODY" "$HERE/api/$WHERE")"
+CODE="$(sed -n 's/.*"code":"\([^"]*\)".*/\1/p' <<<"$R")"
+[ -n "$CODE" ] || { echo "$R" >&2; exit 1; }
+echo "Good once, for 7 days:"
+echo "${PUB:-$HERE}/#link=$CODE"

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Start the research service here. Settings from the environment:
+#   PORT (8470)  BIND (127.0.0.1)  DATA_DIR (./data)
+#   LLM_URL      an OpenAI-compatible server without /v1, e.g. http://127.0.0.1:8000; none: no model
+#   LLM_MODEL    its model's name          RSE_LLM_KEY       its key, when it wants one
+#   LLM_CONCURRENT  calls to it at once (4); fewer when others share it
+#   MAX_JOBS     research jobs running side by side (4); monitored jobs that wait for their next round do not count
+#   SEARXNG_URL  e.g. http://127.0.0.1:8080/search (JSON format on); none: no web source
+#   USER_AGENT   how the collector names itself; add a contact address for anything large
+#   RSE_OPENALEX_KEY   an OpenAlex key, when anonymous search is off
+#   EAGENT_DIR   a compiled eagent: its PDF reader is then used for PDFs found on the web
+#   LATEX_IMAGE  a docker image that has pdflatex, for a study's PDF; none: the pdflatex on the path, if any
+#   LEAN_CHECK_URL  lean-check (github.com/quanterall/erlang-lean4), to certify a study's calculations; its token in
+#                LEAN_CHECK_TOKEN or LEAN_CHECK_TOKEN_FILE.   PQCF_DIR  a folder of compiled PQCF modules (optional)
+#   OWN_CATALOG  a JSON list of your own reports (title, abstract, id, date, file), for a study to compare with
+#   PUBLIC_URL   https://research.example.org, when a web server passes that address on to here (docs/public.md)
+#   TRUSTED_PROXIES  that web server's addresses, comma separated (127.0.0.1): its X-Forwarded-For is believed
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+rebar3 compile >/dev/null
+export DATA_DIR="${DATA_DIR:-$PWD/data}" PORT="${PORT:-8470}" BIND="${BIND:-127.0.0.1}"
+# (rebar3 knows where each is: a dependency under lib, a checkout under checkouts)
+read -r -a PA <<<"$(rebar3 path)"; [ -n "${EAGENT_DIR:-}" ] && PA+=("$EAGENT_DIR/_build/default/lib/agents/ebin")
+[ -n "${PQCF_DIR:-}" ] && PA+=("$PQCF_DIR")
+exec erl -noinput -pa "${PA[@]}" -eval '
+  application:load(rse),
+  Set = fun(K, V, F) -> case os:getenv(V) of false -> ok; "" -> ok; X -> application:set_env(rse, K, F(X)) end end,
+  Id = fun(X) -> X end,
+  Set(port, "PORT", fun list_to_integer/1), Set(data_dir, "DATA_DIR", Id), Set(llm_url, "LLM_URL", Id),
+  Set(llm_model, "LLM_MODEL", fun unicode:characters_to_binary/1), Set(searxng_url, "SEARXNG_URL", Id), Set(user_agent, "USER_AGENT", Id),
+  Set(max_jobs, "MAX_JOBS", fun list_to_integer/1), Set(llm_concurrent, "LLM_CONCURRENT", fun list_to_integer/1),
+  Set(public_url, "PUBLIC_URL", Id), Set(trusted_proxies, "TRUSTED_PROXIES", fun(X) -> [unicode:characters_to_binary(string:trim(A)) || A <- string:lexemes(X, ",")] end),
+  Set(lean_url, "LEAN_CHECK_URL", Id),
+  Set(own_catalog, "OWN_CATALOG", Id), Set(latex, "LATEX_IMAGE", fun(X) -> {docker, X} end),
+  Set(ip, "BIND", fun(X) -> {ok, A} = inet:parse_address(X), A end),
+  case application:ensure_all_started(rse) of
+      {ok, _} -> io:format("research service: http://~s:~s  (token in ~s/token)~n", [os:getenv("BIND"), os:getenv("PORT"), os:getenv("DATA_DIR")]);
+      E -> io:format("did not start: ~p~n", [E]), halt(1)
+  end.'

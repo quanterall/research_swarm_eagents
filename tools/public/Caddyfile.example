@@ -1,0 +1,9 @@
+# The same with Caddy, which gets and renews the certificate by itself. Caddy sets X-Forwarded-For
+# itself and drops the caller's. It has no limit on requests per address of its own; the service's
+# limit on failed sign-ins holds all the same. See docs/public.md.
+research.example.org {
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy 10.0.0.5:8470
+}

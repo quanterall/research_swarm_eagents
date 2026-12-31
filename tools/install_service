@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Keep the research service running on this computer, as a systemd service of this user: no root
+# needed. It starts at boot when the user may linger (loginctl enable-linger). Run again after
+# moving the repository; the settings, once there, are left as they are.
+#   systemctl --user status|restart|stop research-swarm      journalctl --user -u research-swarm
+set -euo pipefail
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "$CONF/research-swarm" "$CONF/systemd/user"
+if [ ! -e "$CONF/research-swarm/env" ]; then
+  (umask 077; printf '%s\n' "# Settings of the research service; what each means: $REPO/tools/run" \
+    "DATA_DIR=$HOME/research_swarm_data" "PORT=8470" "BIND=127.0.0.1" > "$CONF/research-swarm/env")
+  echo "settings to look at: $CONF/research-swarm/env"
+fi
+BINS="$(for c in erl rebar3 docker; do p="$(command -v "$c" || true)"; [ -n "$p" ] && dirname "$p"; done | sort -u | paste -sd:)"
+sed -e "s|@REPO@|$REPO|g" -e "s|@PATH@|$BINS:/usr/local/bin:/usr/bin:/bin|" "$REPO/tools/systemd/research-swarm.service" > "$CONF/systemd/user/research-swarm.service"
+systemctl --user daemon-reload
+systemctl --user enable research-swarm
+systemctl --user restart research-swarm
+[ "$(loginctl show-user "$(id -un)" -p Linger --value)" = yes ] || echo "to start at boot without a login: sudo loginctl enable-linger $(id -un)"

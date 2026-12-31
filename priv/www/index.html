@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research Swarm · Quanterall</title>
+<meta name="description" content="Research Swarm searches the open literature, reads papers in full, compares them and writes the report. By Quanterall.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="#home"><img src="/icon.svg" alt="" width="28" height="28">Research Swarm</a>
+<nav id="nav-out" aria-label="Main"><a href="#how">How it works</a><a href="#fvllmp">FVLLMP</a><a href="#quanterall">Quanterall</a><a class="btn" href="#signin">Sign in</a></nav>
+<nav id="nav-in" aria-label="Main" hidden><a href="#jobs">Research</a><a href="#new">New</a><a href="#people" id="nav-people" hidden>People</a><a href="#account" id="nav-account">Account</a><button type="button" id="signout">Sign out</button></nav>
+</div></header>
+<main id="main" tabindex="-1">
+<div id="msg" class="wrap" role="alert"></div>
+
+<div data-view="home">
+<section class="hero wrap">
+<h1>The literature on your question, found, read and compared</h1>
+<p class="lead">Research Swarm searches open paper indexes, map data and the web, reads the best papers in full, checks their figures against their own text, and writes you a report you can trace back to every source.</p>
+<p><a class="btn main" href="#signin">Sign in</a> <a class="btn" href="#how">See how it works</a></p>
+<p class="quiet">Accounts are by invitation. To ask for one, write to <a href="mailto:contact@quanterall.com">contact@quanterall.com</a>.</p>
+</section>
+
+<section id="how" class="band"><div class="wrap">
+<h2>How a study is made</h2>
+<ol class="steps">
+<li><h3>Search</h3><p>arXiv, OpenAlex, Crossref and Europe PMC are asked, and what they find is joined into one set of records.</p></li>
+<li><h3>Choose</h3><p>A language model grades each paper against your question. The best are taken from the whole period, not only the newest.</p></li>
+<li><h3>Read</h3><p>Up to 30 papers are read in full. A finding is kept only with a quotation the paper really contains.</p></li>
+<li><h3>Compare</h3><p>Each method stands beside the strongest competitor in its own paper, and stated calculations are worked out again.</p></li>
+<li><h3>Write</h3><p>You get a paper as PDF, LaTeX and text, with its references, its limits, and all the records as a table.</p></li>
+</ol>
+<div class="two">
+<div><h3>Surveys and monitoring</h3><p>A survey searches widely and lists everything it finds, sorted by how well it fits: papers, places or web pages. Any subject can be looked at again each day, week or month, and the report says what is new.</p></div>
+<div><h3>What it cannot do</h3><p>Reports are written by software and can be wrong. They are a well-sourced start for a specialist, not a replacement for one. Only openly readable texts are read, and nothing behind a paywall.</p></div>
+</div></div></section>
+
+<section id="fvllmp" class="wrap topic">
+<div><h2>FVLLMP</h2><p class="under">Federated Virtual Large Language Models with Memory and Pearl</p></div>
+<div>
+<p>FVLLMP is Quanterall's platform for AI that stays with its owners, built on Erlang/OTP. It turns a machine such as an NVIDIA DGX Spark into a node that runs language models and agent memory on the owner's own hardware.</p>
+<p>Nodes can form a federation. Each link is an agreement between two owners, who lend one another spare capacity; there is no central server, and no money changes hands. Every owner signs a charter based on the Universal Declaration of Human Rights.</p>
+<p>The language model behind Research Swarm runs on hardware of our own, through the same kind of node. Your questions are not sent to a commercial AI service.</p>
+<dl>
+<dt>Running today</dt><dd>A pilot with two owners and two DGX Spark machines</dd>
+<dt>Planned</dt><dd>Validation with ten nodes</dd>
+<dt>Open source</dt><dd>The node and the federation, and the owner agents (eAgent), under Apache 2.0</dd>
+</dl>
+<p><a href="https://fvllmp.quanterall.com/" rel="noopener">fvllmp.quanterall.com</a> · <a href="https://github.com/quanterall/fvllmp" rel="noopener">Source code</a></p>
+</div></section>
+
+<section id="quanterall" class="band"><div class="wrap topic">
+<div><h2>Quanterall</h2><p class="under">Varna, Bulgaria</p></div>
+<div>
+<p>Quanterall is a research and engineering company, founded in Varna in 2003. It develops scientific-computing frameworks, AI infrastructure and Digital Twins.</p>
+<dl>
+<dt><a href="https://pqcf.quanterall.com/" rel="noopener">PQCF</a></dt><dd>A framework for scientific computing</dd>
+<dt><a href="https://fvllmp.quanterall.com/" rel="noopener">FVLLMP</a></dt><dd>Distributed AI infrastructure on Erlang/OTP</dd>
+<dt><a href="https://digitaltwin.quanterall.com/" rel="noopener">TechUPGRADE</a></dt><dd>An industrial Digital Twin platform</dd>
+<dt><a href="https://genhub2.quanterall.com/" rel="noopener">GenHub2</a></dt><dd>Virus classification for genetic laboratories</dd>
+<dt><a href="https://github.com/quanterall/eagent-swarm-engine" rel="noopener">eSE</a></dt><dd>The swarm engine that Research Swarm runs on</dd>
+</dl>
+<p>ul. Ruse 15, Opera Building, Varna 9000 · <a href="mailto:contact@quanterall.com">contact@quanterall.com</a> · <a href="https://quanterall.com/" rel="noopener">quanterall.com</a></p>
+</div></div></section>
+</div>
+
+<div data-view="signin" class="wrap narrow" hidden>
+<h1>Sign in</h1>
+<form id="f-signin"><label>Name<input name="name" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64"></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+<button class="main">Sign in</button></form>
+<details id="by-token" hidden><summary>Use the service's access token</summary>
+<form id="f-token"><label>Access token<input name="token" type="password" autocomplete="off" required></label><button>Sign in with the token</button></form>
+<p class="quiet">Only on the local network, for the person who runs the service.</p></details>
+<p class="quiet">Forgot your password, or need an account? Write to <a href="mailto:contact@quanterall.com">contact@quanterall.com</a>.</p>
+</div>
+
+<div data-view="link" class="wrap narrow" hidden>
+<h1>Choose your password</h1>
+<form id="f-accept"><label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+<label>The same again<input name="again" type="password" autocomplete="new-password" required></label>
+<p class="quiet">At least 12 characters. A few unrelated words make a good one.</p>
+<button class="main">Save and sign in</button></form>
+</div>
+
+<div data-view="jobs" class="wrap" hidden>
+<div class="head"><h1>Research</h1><a class="btn main" href="#new">New research</a></div>
+<p id="none" hidden>Nothing here yet. Start with a question you would like answered from the literature.</p>
+<div class="scroll" id="jobs-box"><table><thead><tr><th>Topic</th><th>Status</th><th class="n">Records</th><th class="adm">Whose</th><th>Begun</th></tr></thead><tbody id="jobs"></tbody></table></div>
+</div>
+
+<div data-view="new" class="wrap" hidden>
+<h1>New research</h1>
+<form id="f-new">
+<label>What do you want to know?<textarea name="topic" rows="3" required maxlength="2000" placeholder="Self-improving language model agents: what works, and what does it cost?"></textarea></label>
+<fieldset class="pick"><legend>What should come of it?</legend>
+<label><input type="radio" name="level" value="study" checked><span><b>A study</b>Reads papers in full, compares them and writes a paper. Takes hours.</span></label>
+<label><input type="radio" name="level" value="survey"><span><b>A survey</b>Searches widely and lists all it finds, sorted by fit. Usually quicker.</span></label></fieldset>
+<div class="grid"><label>Published from<input name="from" type="date"></label><label>Published until<input name="to" type="date"></label>
+<label class="study">Papers to read in full<input name="read" type="number" min="1" max="60" value="20"></label>
+<label class="survey" hidden>Look for<select name="kind"><option value="">Decide for me</option><option value="papers">Papers</option><option value="places">Places</option><option value="web">Web pages</option></select></label>
+<label class="survey" hidden>Region<input name="area" placeholder="Everywhere, or Crete, GR"></label></div>
+<label>What should the report look at?<input name="instructions" maxlength="2000" placeholder="Optional"></label>
+<details><summary>More options</summary>
+<label>Start from these papers<textarea name="start_from" rows="3" placeholder="DOIs, arXiv numbers or links"></textarea></label>
+<div class="grid"><label>Search phrases, comma separated<input name="queries"></label>
+<label class="survey" hidden>Details to collect, comma separated<input name="fields"></label>
+<label>Look again<select name="every"><option value="">No, once</option><option value="6h">Every 6 hours</option><option value="1d">Every day</option><option value="1w">Every week</option><option value="2w">Every 2 weeks</option><option value="1m">Every month</option></select></label>
+<label>Look again until<input name="until" type="date"></label>
+<label>Most records<input name="max_records" type="number" min="1" max="50000" value="1000"></label>
+<label>Most requests<input name="max_requests" type="number" min="1" max="100000" value="500"></label>
+<label class="survey" hidden>Sort by<select name="sort"><option value="match">Fit</option><option value="date">Date</option><option value="name">Name</option></select></label>
+<label class="study">Authors named on the paper, comma separated<input name="authors"></label></div>
+<div class="study"><label>Your own result to compare: its title<input name="own_title" maxlength="1000"></label>
+<label>What was done and found, with figures<textarea name="own_text" rows="4"></textarea></label></div></details>
+<p id="allowance" class="quiet"></p>
+<button class="main">Start</button></form>
+</div>
+
+<div data-view="job" class="wrap" hidden>
+<p><a href="#jobs">All research</a></p><h1 id="title"></h1><p id="state"></p>
+<div id="act" class="acts"></div><div id="found"></div>
+<details id="work"><summary>Sources asked</summary><div class="scroll"><table><thead><tr><th>Source</th><th>Search</th><th class="n">Requests</th><th class="n">New</th><th>Failed</th></tr></thead><tbody id="units"></tbody></table></div></details>
+<article id="report" hidden></article>
+</div>
+
+<div data-view="people" class="wrap" hidden>
+<h1>People</h1>
+<form id="f-invite" class="row"><label>Name<input name="name" required maxlength="32" autocapitalize="none" spellcheck="false"></label><label>Role<select name="role"><option value="user">User: own research, with limits</option><option value="admin">Administrator: everything</option></select></label><button class="main">Make an invitation</button></form>
+<div id="made" hidden><p>Send this link to <b id="made-name"></b> yourself. It works once, for 7 days, and is not shown again.</p><p class="row"><input id="made-link" readonly aria-label="Link"><button type="button" id="copy">Copy link</button></p></div>
+<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Last signed in</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
+</div>
+
+<div data-view="account" class="wrap narrow" hidden>
+<h1>Account</h1><p id="whoami"></p>
+<form id="f-password"><h2>Change password</h2><label>Current password<input name="old" type="password" autocomplete="current-password" required></label>
+<label>New password<input name="new" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label><button class="main">Change password</button></form>
+</div>
+
+<div data-view="privacy" class="wrap prose" hidden>
+<h1>Your data</h1>
+<p>This service is run by Quanterall, ul. Ruse 15, Varna 9000, Bulgaria.</p>
+<h2>What is kept</h2>
+<ul><li>Your account: the name you were given, a protected form of your password that cannot be read back, and when you last signed in.</li>
+<li>Your research: what you asked, the records found, the reports, and how each was made.</li>
+<li>A security log: sign-ins, failed sign-ins, changes to accounts and jobs begun, with the network address they came from. It is deleted after about 6 months.</li></ul>
+<h2>Who sees it</h2>
+<ul><li>Other users do not see your research. The administrators of the service can.</li>
+<li>To find papers, your search phrases are sent to arXiv, OpenAlex, Crossref, Europe PMC and Semantic Scholar; place names go to OpenStreetMap services, and web searches to search engines through our own search server. They do not get your name.</li>
+<li>The language model runs on our own hardware.</li></ul>
+<p>Do not enter secrets or personal data about others in a question.</p>
+<h2>Cookies</h2><p>One cookie keeps you signed in, for at most 12 hours. There is no tracking, and nothing is loaded from other sites.</p>
+<h2>Your rights</h2><p>To see, correct or delete your data, write to <a href="mailto:contact@quanterall.com">contact@quanterall.com</a>.</p>
+</div>
+</main>
+<footer><div class="wrap bar"><span>Research Swarm by <a href="https://quanterall.com/" rel="noopener">Quanterall</a></span><span><a href="#privacy">Your data</a> · <a href="https://github.com/quanterall" rel="noopener">GitHub</a> · <a href="mailto:contact@quanterall.com">Contact</a></span></div></footer>
+<script src="/app.js"></script>
+</body></html>

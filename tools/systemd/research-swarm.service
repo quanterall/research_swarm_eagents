@@ -1,0 +1,26 @@
+# The research service, kept running: started at boot, and again when it falls.
+# Put in place by tools/install_service, which fills in the @...@. Settings: ~/.config/research-swarm/env
+[Unit]
+Description=Research service (research_swarm_eagents)
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+WorkingDirectory=@REPO@
+Environment=PATH=@PATH@
+EnvironmentFile=%h/.config/research-swarm/env
+ExecStart=@REPO@/tools/run
+Restart=always
+RestartSec=15
+# erl ends in order when told to; a job goes on from its files at the next start
+TimeoutStopSec=60
+KillMode=mixed
+SuccessExitStatus=143
+# it shares the computer: beyond this it is restarted, not the others
+MemoryHigh=3G
+MemoryMax=4G
+Nice=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

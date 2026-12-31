@@ -1,0 +1,10 @@
+{application, rse,
+ [{description, "research-swarm-eagents: research as a domain of eSE, the eAgent Swarm Engine"},
+  {vsn, "0.2.0"},
+  {registered, [rse_sup, rse_jobs, rse_workers, rse_gate, rse_users]},
+  {mod, {rse_app, []}},
+  {applications, [kernel, stdlib, crypto, inets, ssl, public_key, xmerl, ese]},
+  %% every setting and its default: rse_cfg
+  {env, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.
