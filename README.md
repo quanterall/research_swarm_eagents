@@ -65,6 +65,12 @@ new. Several jobs run side by side.
   fail opens one incident, with one analysis.
 - **The model has a budget** (`ese_model`), and every step has a way on without it.
 
+## A study made with it
+
+[Physics in the Loss or in the Structure](reports/physics-informed-neural-networks/README.md): physics-informed, Hamiltonian and
+port-Hamiltonian neural networks compared, from 60 papers read in full ([PDF](reports/physics-informed-neural-networks/paper.pdf)). Its first
+draft had errors, and large parts were rewritten by an AI assistant after a check against the papers; no human specialist has reviewed it.
+
 ## Running it
 
 Erlang/OTP 27 and rebar3.
