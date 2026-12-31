@@ -18,7 +18,7 @@ check(Md, Recs) ->
         [say(H, "nothing stands under this heading", <<>>) || {H, B} <- Secs, H =/= <<>>, not parent(H, Secs), lists:all(fun(L) -> string:trim(L) =:= <<>> end, B)],
         [say(H, "the heading is cut short", <<>>) || {H, _} <- Secs, re:run(H, <<"\\s(?:via|and|or|of|for|with|the|a|an|in|on|to|by|from|through)\\s*$">>, [{capture, none}]) =:= match],
         [say(H, "this part was not written", <<>>) || {H, B} <- Secs, L <- B, binary:match(L, [<<"No language model answered, so this part">>, <<"Nothing that the papers' notes bear out was left to say">>]) =/= nomatch],
-        repeated(Secs), references(Ls, Refs), misnamed(Secs, Refs), counts(Ls, Recs), unused(Secs, Es),
+        repeated(Secs), again(Secs), argues(Secs), narrow(Secs), references(Ls, Refs), misnamed(Secs, Refs), counts(Ls, Recs), unused(Secs, Es),
         lists:append(rse_text:pmap(fun({H, B}) -> [say(H, W, S) || L <- B, {S, W} <- faults(Ctx, L)] end, Prose)),
         lists:append(rse_text:pmap(fun({H, B}) -> [say(H, W, S) || L <- B, row(L), C <- cells(H, L), {S, W} <- faults(Ctx, C)] end, Secs))])).
 
@@ -69,6 +69,24 @@ repeated(Secs) ->
                                                                %% (what the software adds beside a gain, it adds where the gain is told)
                                                                re:run(S, <<"^(?:Its authors concede|In the paper's own table, however|The published version of the paper)">>, [{capture, none}]) =:= nomatch]),
     lists:reverse(Out).
+
+%% and one said again in other words, in the same section (an abstract and a conclusion may be alike)
+again(Secs) ->
+    {_, Gs} = lists:foldl(fun({H, B}, {_, O}) when O =:= [] -> {H, [{H, [{H, B}]}]};
+                             ({H, B}, {G, [{G, X} | O]}) ->
+                                 case re:run(H, <<"^(?:[0-9]+\\. |Appendix|Abstract|References)">>, [{capture, none}]) of match -> {H, [{H, [{H, B}]}, {G, X} | O]}; nomatch -> {G, [{G, X ++ [{H, B}]} | O]} end
+                          end, {none, []}, Secs),
+    [say(H, ["this says again what stands in \"", H0, "\", \"", rse_text:cut(S0, 120), "\""], S)
+     || {G, Parts} <- lists:reverse(Gs), not software(G), {{H0, S0}, {H, S}} <- rse_whole:alike([{H, S} || {H, B} <- Parts, L <- B, not row(L), S <- rse_text:split(L)])].
+
+%% a part that reviews the report instead of being one of it
+argues(Secs) -> [say(H, "this argues with the report instead of telling of the papers", S) || {H, B} <- Secs, not software(H), L <- B, not row(L), S <- rse_text:split(L), rse_whole:argues(S)].
+
+narrow(Secs) ->
+    [{Title, _} | _] = [X || {H, _} = X <- Secs, H =/= <<>>] ++ [{<<>>, []}],
+    Themes = rse_whole:themes([["# ", H, "\n"] || {H, _} <- lists:takewhile(fun({H, _}) -> re:run(H, <<"^[0-9]+\\. ">>, [{capture, none}]) =:= nomatch end,
+                                                                          case lists:dropwhile(fun({H, _}) -> re:run(H, <<"^[0-9]+\\. Analysis$">>, [{capture, none}]) =:= nomatch end, Secs) of [] -> []; [_ | R] -> R end)]),
+    [say(<<>>, ["it is the name of one of the ", integer_to_binary(length(Themes)), " themes only, \"", X, "\""], <<>>) || X <- rse_whole:narrow(Title, Themes)].
 
 %% [{N, Text}]
 refs(Ls) ->

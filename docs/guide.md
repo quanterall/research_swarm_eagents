@@ -259,12 +259,17 @@ beside it (`rse_published`), and the table of versions has the words, not only t
 
 The model takes up what fits its themes and is silent on the rest, often on what speaks against them. So the papers read in full that neither the analysis nor the
 gaps cite are given to it once more, alone, and what it says of them stands under "What else the papers show". Those still left out are named under Limitations.
+That part is to tell of the papers, not to review the analysis: a clause such as "a limit the analysis overlooks" is taken out (`rse_whole`), and papers still left out are asked for once more.
+
+When a study is summed up, its first theme draws the most. So the model gets the names of all themes, and is asked afterwards which of them the abstract and the conclusion do not speak of;
+those parts, and a title that is only the name of one theme, are then written once more.
 
 ## The last check
 
 When a study's report is written, it is read once more as it lies there (`rse_final`): every section, also the abstract, the recommendations and the
 comparison with your own work. Looked for are the faults above; references that are not in the list; counts that are not the records' own; parts that were not written;
-headings with nothing under them or cut short; sentences said twice; gains that a published version has replaced; and papers read in full that the text never
+headings with nothing under them or cut short; sentences said twice, or again in other words within one section; sentences that argue with the report; a title that names one
+theme of several; gains that a published version has replaced; and papers read in full that the text never
 speaks of, when they are more than a quarter. When something is found, the job ends as
 **`needs_review`**, not `done`, and `review` in the job (in the console: under its buttons) says what and where. The report can be read all the same.
 

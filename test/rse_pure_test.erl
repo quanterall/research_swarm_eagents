@@ -644,7 +644,56 @@ whole_test() ->
     ?assertEqual({<<"## A\nOne wins [1].\n\n## What else the papers show\nThree finds no gain [3].">>, 2}, rse_study:whole(Ask, Es, <<"## A\nOne wins [1].">>, <<"- Two [2, 1]">>)),
     ?assertEqual([3], receive X -> X after 0 -> none end),
     ?assertEqual({<<"All [1, 2, 3]">>, 0}, rse_study:whole(Ask, Es, <<"All [1, 2, 3]">>, <<>>)),
-    ?assertEqual({<<"One [1]">>, 1}, rse_study:whole(fun(_, _) -> {<<>>, 1} end, Es, <<"One [1]">>, <<>>)).
+    ?assertEqual({<<"One [1]">>, 1}, rse_study:whole(fun(_, _) -> {<<>>, 1} end, Es, <<"One [1]">>, <<>>)),
+    %% what argues with the analysis goes, and the papers lost with it are asked for once more, alone
+    Argue = fun([#{n := 2}, _], _) -> {<<"The analysis omits much. Two finds no gain [2], a limit the analysis overlooks. The analysis ignores that three fails [3].">>, 0};
+               ([#{n := 3}], _) -> {<<"Three fails [3].">>, 0} end,
+    ?assertEqual({<<"One [1]\n\n## What else the papers show\nTwo finds no gain [2].\n\nThree fails [3].">>, 3}, rse_study:whole(Argue, Es, <<"One [1]">>, <<>>)).
+
+argues_test() ->
+    [?assert(rse_whole:argues(S)) || S <- [<<"The analysis omits several key findings."/utf8>>, <<"This contradicts the analysis\x{2019}s implication that all is well."/utf8>>,
+        <<"Other papers address domains not covered in the analysis.">>, <<"It fails [2]\x{2014}yet the analysis does not mention it at all."/utf8>>]],
+    [?assertNot(rse_whole:argues(S)) || S <- [<<"The analysis draws on 60 papers read in full.">>, <<"The analysis uses 720 outcome series from 55 studies [3].">>,
+        <<"It then extends the analysis to physics-informed settings [4].">>, <<"so the analysis below quantifies only the spike-related component">>, <<"The paper's error analysis does not cover long runs [2].">>]],
+    U = fun(S) -> element(1, rse_whole:unargued(S)) end,
+    ?assertEqual(<<"[55] verifies the kernel in part."/utf8>>, U(<<"[55] verifies the kernel in part\x{2014}yet the analysis does not mention it."/utf8>>)),
+    %% no half sentence, and no paper lost unseen
+    ?assertEqual(<<>>, U(<<"While [5] gains much, the analysis claims it does not.">>)),
+    ?assertEqual(<<>>, U(<<"[5] gains much, which the analysis ignores, as it does [6].">>)).
+
+%% the same said again in other words
+alike_test() ->
+    A = <<"- Papers that use branch-and-bound for neural network verification (e.g., DEEPSPLIT [39], GenBaB [50]) agree that refined branching heuristics improve coverage over baseline propagation methods.">>,
+    B = <<"- Papers that use branch-and-bound for network verification (e.g., DEEPSPLIT, GenBaB [39, 50]) agree that refined branching heuristics improve coverage over baseline methods.">>,
+    C = <<"- Papers that use reinforcement learning for theorem proving in Lean (e.g., STP [23]) agree that feedback from the proof assistant improves sample efficiency over models that are only fine-tuned.">>,
+    ?assertEqual([{{x, A}, {z, B}}], rse_whole:alike([{x, A}, {y, C}, {z, B}])),
+    ?assertEqual({<<"## H\n", A/binary, "\n", C/binary>>, 1}, rse_whole:once(<<"## H\n", A/binary, "\n", C/binary, "\n", B/binary>>)).
+
+%% the first of the three parts was taken for a title, and so always written twice
+headed_parts_test() ->
+    ?assertEqual(#{<<"where the papers agree">> => <<"- Yes [1].">>, <<"open questions">> => <<"- Which [2]?">>}, rse_study:headed_parts(<<"## Where the papers agree  \n- Yes [1].\n\n## Open questions\n- Which [2]?">>)).
+
+%% a title, abstract and conclusion that speak of one theme of three
+covering_test() ->
+    Names = [<<"Automated Proof Search with Language Models">>, <<"Verified Software">>, <<"Verification of Neural Networks">>],
+    Front = #{<<"title">> => <<"Automated Proof Search with Language Models in Lean">>, <<"abstract">> => <<"Old.">>, <<"conclusion">> => <<"Ends.">>, <<"keywords">> => <<"a">>},
+    ?assertEqual([hd(Names)], rse_whole:narrow(maps:get(<<"title">>, Front), Names)),
+    ?assertEqual([], rse_whole:narrow(maps:get(<<"title">>, Front), [hd(Names)])),
+    ?assertEqual([], rse_whole:narrow(<<"What Is Proved and What Is Trusted: Formal Verification with Machine Learning">>, Names)),
+    New = Front#{<<"title">> := <<"Proofs">>, <<"abstract">> := <<"New.">>, <<"conclusion">> := <<"Not asked for.">>}, Me = self(),
+    Again = fun(W) -> Me ! iolist_to_binary(W), {New, 1} end,
+    ?assertEqual({Front#{<<"title">> := <<"Proofs">>, <<"abstract">> := <<"New.">>}, 1}, rse_study:covering(Again, fun(_) -> #{<<"abstract">> => [2, 3, 9, <<"x">>], <<"conclusion">> => []} end, Names, Front)),
+    ?assertMatch({_, _}, binary:match(receive X -> X after 0 -> <<>> end, <<"abstract said nothing of: Verified Software; Verification of Neural Networks">>)),
+    %% nothing amiss, no answer, or one theme only: as it was
+    Good = Front#{<<"title">> := <<"Proofs">>},
+    ?assertEqual({Good, 0}, rse_study:covering(Again, fun(_) -> #{} end, Names, Good)),
+    ?assertEqual({Front, 0}, rse_study:covering(Again, fun(_) -> #{<<"abstract">> => [1]} end, [hd(Names)], Front)),
+    ?assertEqual({Front, 0}, rse_study:covering(fun(_) -> {#{}, 0} end, fun(_) -> #{} end, Names, Front)),
+    %% and the last check says so
+    Md = fun(T) -> iolist_to_binary(["# ", T, "\n\n## Abstract\n\nSo.\n\n## 1. Analysis\n\n", [["### ", N, "\n\nSo.\n\n"] || N <- Names], "## 2. Gaps\n\nThis is a gap the analysis overlooks.\n"]) end,
+    ?assertEqual([<<"Title: it is the name of one of the 3 themes only, \"Automated Proof Search with Language Models\"">>, <<"2. Gaps: this argues with the report instead of telling of the papers: \"This is a gap the analysis overlooks.\"">>],
+                 lists:sort(fun(A, _) -> binary:match(A, <<"Title">>) =/= nomatch end, rse_final:check(Md(maps:get(<<"title">>, Front)), []))),
+    ?assertMatch([<<"2. Gaps", _/binary>>], rse_final:check(Md(<<"Proofs">>), [])).
 
 flow_test() ->
     P = fun(F) -> #{type => paper, fields => F} end,

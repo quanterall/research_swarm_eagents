@@ -11,7 +11,7 @@
 %% it cites (or, citing none, any of the material) do not have is taken out; the paper
 %% says how many were.
 -module(rse_study).
--export([whole/4, unused/2, targets/3, to_follow/1, followed/1, completed/2, doc/3, own_all/1, parts/1, rightly_named/2, sweeping/1, numbered/2, figures_of/1, following/2, faults/2, mixed/2, superseded/2, traited/3, traits_table/1, flow/3]).
+-export([whole/4, covering/4, headed_parts/1, unused/2, targets/3, to_follow/1, followed/1, completed/2, doc/3, own_all/1, parts/1, rightly_named/2, sweeping/1, numbered/2, figures_of/1, following/2, faults/2, mixed/2, superseded/2, traited/3, traits_table/1, flow/3]).
 
 -define(FOLLOW, 16).                             %% papers whose references are followed
 -define(CITED, 60).                              %% papers the study is written from
@@ -372,16 +372,27 @@ themes(Ctx) ->
 
 %% The analysis takes up what fits its themes, and is silent on the rest: often on what speaks against
 %% them. The papers read that neither it nor the gaps cite are given to the model once more, alone.
+%% They are a part of the same paper, not a review of it: what speaks of "the analysis" is taken out
+%% (rse_whole), and the papers that still are left out are asked for once more.
 whole(_, _, <<>>, _) -> {<<>>, 0};
 whole(Ask, Es, Themes, Gaps) ->
     case unused([E || #{read := true} = E <- Es], [Themes, Gaps]) of
         [] -> {Themes, 0};
         Left ->
-            {T, B} = Ask(Left, ["The analysis is written, but does not speak of the papers above, which were read in full too. It says:\n", Themes, "\n\n"
-                "Write what it leaves out: 2 to 4 paragraphs, without a heading. First the papers above whose results limit or contradict what the analysis says, with their figures: failures, "
-                "a simpler or a classical method that does as well or better, a gain that comes from something else than is claimed. Then the others, grouped by what they are about. "
-                "Cite each of the papers above at least once, and say what it found; do not repeat the analysis.\n"]),
-            case T of <<>> -> {Themes, B}; _ -> {iolist_to_binary([Themes, "\n\n## What else the papers show\n", re:replace(T, <<"^#.*\\n+">>, <<>>, [{return, binary}])]), B} end
+            {T, B} = others(Ask, Left, Themes, 2),
+            case T of <<>> -> {Themes, B}; _ -> {iolist_to_binary([Themes, "\n\n## What else the papers show\n", T]), B} end
+    end.
+
+others(Ask, Left, Themes, Tries) ->
+    {T0, B0} = Ask(Left, ["You are writing the last part of a paper's section, about the papers above. This stands before it, by the same author:\n<before>\n", Themes, "\n</before>\n\n"
+        "Go on from there: 2 to 4 paragraphs, without a heading, that tell the reader what the papers above found. First those whose results show a limit: failures, "
+        "a simpler or a classical method that does as well or better, a gain that comes from something else than is claimed; where such a result bears on a paper cited before, name both papers and "
+        "their figures side by side. Then the others, grouped by what they are about. Tell of every one of the papers above, each in one place, and cite it with what it found. "
+        "Write only about the papers. This is not a review of the text before: never mention the analysis, the text or what it says, omits, implies or does not cover, and do not repeat it.\n"]),
+    {T1, B1} = rse_whole:unargued(re:replace(T0, <<"^#.*\\n+">>, <<>>, [{return, binary}])),
+    case unused(Left, T1) of
+        [_ | _] = Lost when Tries > 1, B1 > 0 orelse T1 =/= <<>> -> {T2, B2} = others(Ask, Lost, [Themes, "\n\n", T1], Tries - 1), {iolist_to_binary(lists:join("\n\n", [X || X <- [T1, T2], X =/= <<>>])), B0 + B1 + B2};
+        _ -> {T1, B0 + B1}
     end.
 
 %% those of the entries that the text does not cite
@@ -398,14 +409,16 @@ gaps(Ctx) ->
         "bullets (\"- \"), each a complete statement citing the papers. An open question must follow from what the papers leave out or admit. Draw on the whole list, not only on "
         "the papers the owner names: cite at least a dozen different ones. Compare like with like: say so where a gain is against a weak baseline, leaves out static power, or is an estimate.\n"], 2500),
     %% a part that came to nothing is asked for once more
-    lists:foldl(fun(H, {T0, B0}) ->
-                    case parts(T0) of
+    {T9, B9} = lists:foldl(fun(H, {T0, B0}) ->
+                    case headed_parts(T0) of
                         #{H := X} when X =/= <<>> -> {T0, B0};
                         _ ->
                             {New, B1} = ask(Ctx, ["gaps/", re:replace(H, " ", "-", [global])], [corpus(Ctx), "Already written:\n", T0, "\n\nThe part \"## ", H, "\" is empty. Write only what stands "
                                 "under it, without the heading: 2 to 5 bullets (\"- \"), each a complete statement that cites the papers it follows from.\n"], 1200),
                             {under(T0, H, New), B0 + B1}
-                    end end, {T, B}, [K || T =/= <<>>, K <- [<<"where the papers agree">>, <<"where they disagree">>, <<"open questions">>]]).
+                    end end, {T, B}, [K || T =/= <<>>, K <- [<<"where the papers agree">>, <<"where they disagree">>, <<"open questions">>]]),
+    {T10, B10} = rse_whole:once(T9),
+    {T10, B9 + B10}.
 
 %% the text put under its heading, wherever that is; or at the end with one of its own
 under(T, _, <<>>) -> T;
@@ -523,18 +536,43 @@ own_section(Cmp, Note) ->
 
 front(#{entries := []}, _, _, _) -> {#{}, 0};
 front(#{facts := Facts, known := Known} = Ctx, Themes, Gaps, Ahead) ->
+    Names = rse_whole:themes(Themes),
     P = ["The body of a paper is written. The selection: ", Facts, "\n", Known, "\nAnalysis:\n", Themes, "\n\nAgreement and gaps:\n", Gaps, "\n\nDirections and perspectives:\n", Ahead, "\n\n",
          "Write the remaining parts, each starting with its line:\n"
-         "\"## Title\" (specific, at most 16 words, no \"A review of\"),\n\"## Abstract\" (one paragraph, 120 to 200 words: the question, the selection with its "
+         "\"## Title\" (specific, at most 16 words, no \"A review of\"; of the whole paper, not of one of its themes),\n\"## Abstract\" (one paragraph, 120 to 200 words: the question, the selection with its "
          "numbers, the main findings with figures, the gaps, the directions and what can be implemented now; no citations),\n\"## Keywords\" (4 to 7, comma separated),\n"
          "\"## Introduction\" (3 paragraphs: the problem and why it matters, what the literature covers, what this study does),\n"
-         "\"## Conclusion\" (2 paragraphs: what is established; where to go, and what to begin with now).\n"
+         "\"## Conclusion\" (2 paragraphs: what is established; where to go, and what to begin with now).\n",
+         [["The analysis has these themes; the title is to fit all of them, and the abstract, the introduction and the conclusion each say something of every one:\n", numbered_names(Names)] || length(Names) > 1],
          "Say \"this study\", never that experiments were made here. Where a gain in energy is named, say whether total or only dynamic power is counted, or that it is an estimate. "
          "Do not say that something was only shown by some papers, or never shown.\n"],
     {T, B} = ask(Ctx, "front", P, 2500),
     %% what it says without a reference is held against the readiness and conditions of the papers read
     {T1, B1} = agreeing(Ctx, "front", T),
-    {parts(T1), B + B1}.
+    {Front, B2} = covering(fun(Wrong) -> {A, N} = ask(Ctx, "front/again", [P, Wrong], 2500), {A1, N1} = agreeing(Ctx, "front/again", A), {parts(A1), N + N1} end,
+                           fun(Q) -> case llm(Ctx, "front/themes", Q, 400) of {ok, A} -> case rse_text:json(A) of {ok, J} -> J; error -> #{} end; none -> #{} end end, Names, parts(T1)),
+    {Front, B + B1 + B2}.
+
+%% A long analysis is drawn to its first theme when it is summed up. Is each theme spoken of in the
+%% abstract and in the conclusion (the model says), and is the title more than the name of one (counted)?
+%% What falls short is written once more; the rest stays. What still does is found by the last check, if it is the title.
+covering(Again, Json, [_, _ | _] = Names, Front) when map_size(Front) > 0 ->
+    Get = fun(K) -> maps:get(K, Front, <<>>) end,
+    J = Json(["The themes of a paper:\n", numbered_names(Names), "\nIts abstract:\n", Get(<<"abstract">>), "\n\nIts conclusion:\n", Get(<<"conclusion">>), "\n\n"
+              "Which of the themes does the abstract say nothing of, and which the conclusion? A theme is spoken of when a finding, a limit or a recommendation of it is told, not when only a word of its name is there. "
+              "Answer with JSON only: {\"abstract\": [the numbers of the themes missing in it], \"conclusion\": [the numbers of those missing in it]}; empty lists when none is.\n"]),
+    Missing = [{K, [lists:nth(I, Names) || I <- lists:usort(list_of(K, J)), is_integer(I), I >= 1, I =< length(Names)]} || K <- [<<"abstract">>, <<"conclusion">>]],
+    One = rse_whole:narrow(Get(<<"title">>), Names),
+    case [["The ", K, " said nothing of: ", lists:join("; ", Ms), ".\n"] || {K, [_ | _] = Ms} <- Missing] ++ [["The title was only the name of one theme: ", Get(<<"title">>), ".\n"] || One =/= []] of
+        [] -> {Front, 0};
+        Wrong ->
+            {New, B} = Again(["\nThis was written before, and fell short:\n", Wrong, "Write all the parts again, with that put right.\n"]),
+            Ks = [K || {K, [_ | _]} <- Missing] ++ [<<"title">> || One =/= []],
+            {maps:merge(Front, maps:filter(fun(_, V) -> V =/= <<>> end, maps:with(Ks, New))), B}
+    end;
+covering(_, _, _, Front) -> {Front, 0}.
+
+numbered_names(Names) -> [[i(I), ". ", X, "\n"] || {I, X} <- lists:enumerate(Names)].
 
 agreeing(#{entries := Es, known := Known} = Ctx, Key, T) ->
     Ss = [S || S <- lists:uniq(rse_text:split(T)), cited(S) =:= [], byte_size(S) > 60],
@@ -560,10 +598,16 @@ agreeing(#{entries := Es, known := Known} = Ctx, Key, T) ->
     {T2, N2} = rse_text:sentences(T1, fun(S) -> faults(Ctx, S) =:= [] end),
     {T2, N1 + N2}.
 
-%% "## Name" lines and what follows each; a first heading of another name is the title itself
+%% "## Name" lines and what follows each: #{name => text}
+headed_parts(T) -> maps:from_list(named(T)).
+named(T) ->
+    [part(string:trim(H, both, " *:.#"), string:trim(X))
+     || P <- tl(re:split(<<"\n", T/binary>>, <<"\\n#+ +">>, [{return, binary}])), [H, X] <- [binary:split(<<P/binary, "\n">>, <<"\n">>)]].
+
+%% The same of the front matter, where a first heading of another name is the title itself. Not for other
+%% parts: there it took the first one away, which was then asked for and written twice.
 parts(T) ->
-    Ps = [part(string:trim(H, both, " *:.#"), string:trim(X))
-          || P <- tl(re:split(<<"\n", T/binary>>, <<"\\n#+ +">>, [{return, binary}])), [H, X] <- [binary:split(<<P/binary, "\n">>, <<"\n">>)]],
+    Ps = named(T),
     M = maps:from_list(Ps),
     case Ps of
         [{H, <<>>} | _] when not is_map_key(<<"title">>, M) ->
